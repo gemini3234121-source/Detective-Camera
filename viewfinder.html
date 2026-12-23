@@ -1,0 +1,36 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+#frame{position:fixed;left:50%;transform:translate(-50%,-50%);border:10px solid var(--brass);outline:2px solid var(--dark);border-radius:6px;box-shadow:0 0 0 100vmax rgba(15,8,2,.55),inset 0 0 70px 20px rgba(20,10,0,.6)}
+#frame svg{position:absolute;inset:0;width:100%;height:100%;stroke:#f1e6ccaa;fill:none}
+</style>
+<div id="frame"><svg viewBox="-50 -50 100 100"><circle r="7"/><path d="M-14 0H-4M4 0H14M0-14V-4M0 4V14"/></svg></div>
+<script type="module">
+import OBR, { buildShape } from './vendor/obr-sdk.js';
+const frame = document.getElementById('frame');
+const RATIO = { wide:1.6, tall:0.75, close:1 };
+let shape = 'wide';
+function layout() {
+  const free = innerHeight - 290;
+  const maxH = Math.max(120, free * (shape === 'close' ? 0.6 : 1)), maxW = innerWidth * 0.8;
+  const h = Math.min(maxH, maxW / RATIO[shape]);
+  Object.assign(frame.style, { width: h*RATIO[shape]+'px', height: h+'px', top: (10 + Math.max(free,120)/2)+'px' });
+}
+layout(); addEventListener('resize', layout);
+async function shoot() {
+  const r = frame.getBoundingClientRect(), b = frame.clientLeft;
+  const [a, z, scale, vw, vh] = await Promise.all([
+    OBR.viewport.inverseTransformPoint({ x:r.left+b, y:r.top+b }),
+    OBR.viewport.inverseTransformPoint({ x:r.right-b, y:r.bottom-b }),
+    OBR.viewport.getScale(), OBR.viewport.getWidth(), OBR.viewport.getHeight() ]);
+  const box = buildShape().shapeType('RECTANGLE').position(a).width(z.x-a.x).height(z.y-a.y)
+    .fillOpacity(0).strokeColor('#00e5ff').strokeWidth(3/scale).layer('DRAWING').disableHit(true).locked(true).build();
+  await OBR.scene.local.addItems([box]);
+  setTimeout(() => OBR.scene.local.deleteItems([box.id]), 6000);
+  OBR.broadcast.sendMessage('dcam/result', `กล้อง ${innerWidth}×${innerHeight} · แผนที่ ${vw}×${vh}`, { destination:'LOCAL' });
+}
+OBR.onReady(() => {
+  OBR.broadcast.onMessage('dcam/shape', e => { shape = e.data; layout(); });
+  OBR.broadcast.onMessage('dcam/shoot', () => shoot().catch(err =>
+    OBR.broadcast.sendMessage('dcam/result', 'ถ่ายไม่สำเร็จ: ' + (err?.message || JSON.stringify(err)), { destination:'LOCAL' })));
+});
+</script>

@@ -1,0 +1,23 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<div class="panel">
+<div class="row" id="shapes"><button data-s="wide" aria-pressed="true">กว้าง</button><button data-s="tall" aria-pressed="false">แนวตั้ง</button><button data-s="close" aria-pressed="false">ระยะใกล้</button></div>
+<input id="note" maxlength="80" placeholder="โน้ต เช่น ขอดูรอยที่คอ" aria-label="โน้ต">
+<button id="shutter" aria-label="กดชัตเตอร์"></button>
+<small id="msg">ลากและซูมแผนที่เพื่อจัดมุม</small>
+<button id="close">เก็บกล้อง</button>
+</div>
+<script type="module">
+import OBR from './vendor/obr-sdk.js';
+const $ = id => document.getElementById(id);
+const send = (ch, data) => OBR.broadcast.sendMessage(ch, data, { destination:'LOCAL' });
+OBR.onReady(() => {
+  const buttons = [...$('shapes').children];
+  buttons.forEach(btn => btn.onclick = () => {
+    buttons.forEach(x => x.setAttribute('aria-pressed', x === btn));
+    send('dcam/shape', btn.dataset.s);
+  });
+  $('shutter').onclick = () => send('dcam/shoot', true);
+  OBR.broadcast.onMessage('dcam/result', e => $('msg').textContent = e.data);
+  $('close').onclick = async () => { await OBR.modal.close('dcam/view'); await OBR.popover.close('dcam/controls'); };
+});
+</script>

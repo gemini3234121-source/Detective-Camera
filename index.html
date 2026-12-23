@@ -1,0 +1,18 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<div class="panel"><button id="open">ยกกล้องขึ้น</button><small id="msg">เปิดฉากในห้องก่อนใช้กล้อง</small></div>
+<script type="module">
+import OBR from './vendor/obr-sdk.js';
+const base = new URL('.', location.href).pathname;
+OBR.onReady(() => {
+  document.getElementById('open').onclick = async () => {
+    if (!await OBR.scene.isReady()) { document.getElementById('msg').textContent = 'ยังไม่มีฉาก ให้ GM เปิดฉากก่อน'; return; }
+    await OBR.modal.open({ id:'dcam/view', url: base+'viewfinder.html', fullScreen:true, hidePaper:true, hideBackdrop:true, disablePointerEvents:true });
+    const [w,h] = await Promise.all([OBR.viewport.getWidth(), OBR.viewport.getHeight()]);
+    await OBR.popover.open({ id:'dcam/controls', url: base+'controls.html', width:320, height:260,
+      anchorReference:'POSITION', anchorPosition:{ left:w/2, top:h-12 },
+      anchorOrigin:{ horizontal:'CENTER', vertical:'BOTTOM' }, transformOrigin:{ horizontal:'CENTER', vertical:'BOTTOM' },
+      disableClickAway:true });
+    await OBR.action.close();
+  };
+});
+</script>
