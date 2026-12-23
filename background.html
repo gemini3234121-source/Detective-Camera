@@ -1,21 +1,26 @@
 <!doctype html><meta charset="utf-8">
 <script type="module">
 import OBR, { buildShape } from './vendor/obr-sdk.js';
+import { read, write, showFrame } from './frame.js?v=3';
 const base = new URL('.', location.href).pathname;
 let lastFlash = 0;
 async function receive(p) {
   if (Date.now() - lastFlash > 2000) {
     lastFlash = Date.now();
-    OBR.modal.open({ id:'dcam/flash', url:base+'flash.html', fullScreen:true, hidePaper:true, hideBackdrop:true, disablePointerEvents:true });
+    OBR.modal.open({ id:'dcam/flash', url:base+'flash.html?v=3', fullScreen:true, hidePaper:true, hideBackdrop:true, disablePointerEvents:true });
     setTimeout(() => OBR.modal.close('dcam/flash'), 6000);
   }
   OBR.notification.show(`📷 ${p.by}${p.note ? ': ' + p.note : ' ถ่ายภาพ'}`);
-  if (!await OBR.scene.isReady()) return;
-  const scale = await OBR.viewport.getScale();
-  const box = buildShape().shapeType('RECTANGLE').position(p.a).width(p.z.x-p.a.x).height(p.z.y-p.a.y)
-    .fillOpacity(0).strokeColor(p.color).strokeWidth(4/scale).layer('POINTER').disableHit(true).locked(true).build();
-  await OBR.scene.local.addItems([box]);
-  setTimeout(() => OBR.scene.local.deleteItems([box.id]), 60000); // ชั่วคราว จนกว่าจะมีคิว GM ในขั้นที่ 3
+  if (await OBR.player.getRole() === 'GM') {
+    const key = 'dcam-queue:' + OBR.room.id;
+    write(key, [...read(key, []), p].slice(-30));
+  }
+  if (await OBR.scene.isReady()) await showFrame(OBR, buildShape, p, read('dcam-hide:' + OBR.room.id, false));
 }
-OBR.onReady(() => OBR.broadcast.onMessage('dcam/photo', e => receive(e.data)));
+OBR.onReady(() => {
+  OBR.broadcast.onMessage('dcam/photo', e => receive(e.data));
+  OBR.broadcast.onMessage('dcam/close', async e => {
+    if (await OBR.scene.isReady()) await OBR.scene.local.deleteItems([e.data]);
+  });
+});
 </script>
