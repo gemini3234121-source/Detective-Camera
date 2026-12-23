@@ -1,6 +1,6 @@
 @font-face{font-family:Sriracha;src:url(vendor/fonts/sriracha-thai-400-normal.woff2);unicode-range:U+0E00-0E7F}
 @font-face{font-family:Sriracha;src:url(vendor/fonts/sriracha-latin-400-normal.woff2)}
-:root{--brass:#c9a45c;--dark:#2a1d12;--paper:#f1e6cc;color-scheme:dark}
+:root{--brass:#c9a45c;--dark:#2a1d12;--paper:#f1e6cc}
 *{box-sizing:border-box}
 body{margin:0;font-family:Sriracha,sans-serif;color:var(--paper);overflow:hidden}
 button,input{font:inherit;color:inherit}
