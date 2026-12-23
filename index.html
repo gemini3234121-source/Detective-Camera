@@ -1,8 +1,8 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="style.css?v=3">
-<div class="panel"><button id="open">ยกกล้องขึ้น</button><label><input type="checkbox" id="dim" style="width:auto"> ลดแสงแฟลช</label><small>รุ่น 0.4</small><div id="gm" style="display:contents"></div><small id="msg">เปิดฉากในห้องก่อนใช้กล้อง</small></div>
+<div class="panel"><button id="open">ยกกล้องขึ้น</button><label><input type="checkbox" id="dim" style="width:auto"> ลดแสงแฟลช</label><small>รุ่น 0.5</small><div id="gm" style="display:contents"></div><small id="msg">เปิดฉากในห้องก่อนใช้กล้อง</small></div>
 <script type="module">
 import OBR, { buildShape, buildImage } from './vendor/obr-sdk.js';
-import { initGM } from './gm.js?v=4';
+import { initGM } from './gm.js?v=5';
 const base = new URL('.', location.href).pathname;
 const dim = document.getElementById('dim');
 let saved = null; try { saved = localStorage.getItem('dcam-dim'); } catch {}
@@ -12,9 +12,9 @@ OBR.onReady(() => {
   OBR.player.getRole().then(role => { if (role === 'GM') initGM(OBR, buildShape, document.getElementById('gm'), buildImage); });
   document.getElementById('open').onclick = async () => {
     if (!await OBR.scene.isReady()) { document.getElementById('msg').textContent = 'ยังไม่มีฉาก ให้ GM เปิดฉากก่อน'; return; }
-    await OBR.modal.open({ id:'dcam/view', url: base+'viewfinder.html?v=3', fullScreen:true, hidePaper:true, hideBackdrop:true, disablePointerEvents:true });
+    await OBR.modal.open({ id:'dcam/view', url: base+'viewfinder.html?v=5', fullScreen:true, hidePaper:true, hideBackdrop:true, disablePointerEvents:true });
     const [w,h] = await Promise.all([OBR.viewport.getWidth(), OBR.viewport.getHeight()]);
-    await OBR.popover.open({ id:'dcam/controls', url: base+'controls.html?v=3', width:320, height:260,
+    await OBR.popover.open({ id:'dcam/controls', url: base+'controls.html?v=5', width:320, height:260,
       anchorReference:'POSITION', anchorPosition:{ left:w/2, top:h-12 },
       anchorOrigin:{ horizontal:'CENTER', vertical:'BOTTOM' }, transformOrigin:{ horizontal:'CENTER', vertical:'BOTTOM' },
       disableClickAway:true });

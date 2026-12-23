@@ -1,13 +1,24 @@
 <!doctype html><meta charset="utf-8">
-<style>html,body{margin:0;background:transparent}#f{position:fixed;inset:0;background:#fff1c9;opacity:0}
-#f.go{animation:f 1.1s ease-out forwards}@keyframes f{0%{opacity:0}8%{opacity:var(--peak)}100%{opacity:0}}</style>
+<style>html,body{margin:0;background:transparent;overflow:hidden}
+#f{position:fixed;inset:0;background:#fff1c9;opacity:0}
+.s{position:fixed;width:60vmax;height:60vmax;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgb(225 217 200/var(--smoke)),transparent)}
+.go #f{animation:f 1.1s ease-out forwards}.go .s{animation:s 2.3s ease-out .25s forwards}
+@keyframes f{0%{opacity:0}8%{opacity:var(--peak)}100%{opacity:0}}
+@keyframes s{0%{opacity:0;transform:translateY(10vh) scale(.6)}30%{opacity:1}100%{opacity:0;transform:translateY(-20vh) scale(1.3)}}
+@media(prefers-reduced-motion:reduce){.go .s{animation:none}}</style>
 <div id="f"></div>
+<div class="s" style="left:5vw;top:40vh"></div><div class="s" style="left:35vw;top:25vh;animation-delay:.45s"></div><div class="s" style="right:0;top:45vh;animation-delay:.6s"></div>
 <script type="module">
 import OBR from './vendor/obr-sdk.js';
-const f = document.getElementById('f');
+import { shutterSound } from './sound.js?v=5';
 let v = null; try { v = localStorage.getItem('dcam-dim'); } catch {}
 const dim = v === null ? matchMedia('(prefers-reduced-motion: reduce)').matches : v === '1';
-f.style.setProperty('--peak', dim ? 0.2 : 0.92);
-f.onanimationend = () => OBR.modal.close('dcam/flash');
-OBR.onReady(() => f.classList.add('go'));
+const root = document.documentElement;
+root.style.setProperty('--peak', dim ? 0.2 : 0.92);
+root.style.setProperty('--smoke', dim ? 0.12 : 0.3);
+OBR.onReady(() => {
+  document.body.classList.add('go');
+  if (!location.search.includes('mine=1')) shutterSound();
+  setTimeout(() => OBR.modal.close('dcam/flash'), 2800);
+});
 </script>

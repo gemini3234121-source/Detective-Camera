@@ -8,6 +8,7 @@
 </div>
 <script type="module">
 import OBR from './vendor/obr-sdk.js';
+import { shutterSound } from './sound.js?v=5';
 const $ = id => document.getElementById(id);
 const send = (ch, data) => OBR.broadcast.sendMessage(ch, data, { destination:'LOCAL' });
 OBR.onReady(() => {
@@ -17,8 +18,9 @@ OBR.onReady(() => {
     send('dcam/shape', btn.dataset.s);
   });
   $('shutter').onclick = () => {
+    shutterSound();
     send('dcam/shoot', $('note').value.trim());
-    $('shutter').disabled = true; setTimeout(() => $('shutter').disabled = false, 2000);
+    $('shutter').disabled = true; setTimeout(() => $('shutter').disabled = false, 3000);
   };
   OBR.broadcast.onMessage('dcam/result', e => $('msg').textContent = e.data);
   $('close').onclick = async () => { await OBR.modal.close('dcam/view'); await OBR.popover.close('dcam/controls'); };

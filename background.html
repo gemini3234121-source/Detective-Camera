@@ -5,9 +5,9 @@ import { read, write, showFrame } from './frame.js?v=3';
 const base = new URL('.', location.href).pathname;
 let lastFlash = 0;
 async function receive(p) {
-  if (Date.now() - lastFlash > 2000) {
+  if (Date.now() - lastFlash > 3000) {
     lastFlash = Date.now();
-    OBR.modal.open({ id:'dcam/flash', url:base+'flash.html?v=3', fullScreen:true, hidePaper:true, hideBackdrop:true, disablePointerEvents:true });
+    OBR.modal.open({ id:'dcam/flash', url:base+'flash.html?v=5' + (p.byId === OBR.player.id ? '&mine=1' : ''), fullScreen:true, hidePaper:true, hideBackdrop:true, disablePointerEvents:true });
     setTimeout(() => OBR.modal.close('dcam/flash'), 6000);
   }
   OBR.notification.show(`📷 ${p.by}${p.note ? ': ' + p.note : ' ถ่ายภาพ'}`);

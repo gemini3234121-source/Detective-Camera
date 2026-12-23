@@ -61,16 +61,16 @@ export function initGM(OBR, buildShape, root, buildImage) {
     if (!file) { $('paste').textContent = 'คลิปบอร์ดไม่มีรูป ลองแคปใหม่'; return; }
     e.preventDefault();
     original = await createImageBitmap(file);
-    reset();
+    reset(true);
   });
 
   function canvas(w, h) { return Object.assign(document.createElement('canvas'), { width: Math.max(1, w), height: Math.max(1, h) }); }
-  function reset() {
+  function reset(fresh) {
     if (!original) return;
     const k = Math.min(1, 1600 / Math.max(original.width, original.height));
     src = canvas(Math.round(original.width*k), Math.round(original.height*k));
     src.getContext('2d').drawImage(original, 0, 0, src.width, src.height);
-    $('editor').hidden = false; show(); polaroid();
+    $('editor').hidden = false; show(); if (fresh === true) develop(); else polaroid();
   }
   function show(a, b) {
     edit.width = src.width; edit.height = src.height;
@@ -110,7 +110,26 @@ export function initGM(OBR, buildShape, root, buildImage) {
   };
   $('reset').onclick = reset;
 
+  let turn = 0;
+  // ล้างรูป: รูปเริ่มมืดซีดแล้วค่อย ๆ ชัดใน 3.5 วินาที
+  async function develop() {
+    await polaroid();
+    if (!src) return;
+    const done = canvas(out.width, out.height);
+    done.getContext('2d').drawImage(out, 0, 0);
+    const c = out.getContext('2d'), pad = (out.width - src.width) / 2, w = src.width, h = src.height;
+    const run = ++turn, start = performance.now();
+    const step = () => {
+      if (run !== turn) return;
+      const left = Math.max(0, 1 - (performance.now() - start) / 3500);
+      c.drawImage(done, 0, 0);
+      c.globalAlpha = left * .96; c.fillStyle = '#4a4336'; c.fillRect(pad, pad, w, h); c.globalAlpha = 1;
+      if (left) requestAnimationFrame(step);
+    };
+    step();
+  }
   async function polaroid() {
+    turn++;
     await document.fonts.load('40px Sriracha', 'กA');
     if (!src || !active) return;
     const u = Math.max(src.width, src.height) / 100, pad = 4*u;
@@ -122,8 +141,7 @@ export function initGM(OBR, buildShape, root, buildImage) {
     c.fillRect(pad, pad, src.width, src.height);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     c.fillStyle = '#3a2a18'; c.font = `${4.5*u}px Sriracha`;
-    const time = new Date(active.at).toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit' });
-    const lines = [`${active.by} เวลา ${time} น.`];
+    const lines = [active.by];
     let line = '';
     for (const { segment } of new Intl.Segmenter('th', { granularity:'word' }).segment(active.note || '')) {
       if (line && lines.length < 2 && c.measureText(line + segment).width > src.width) { lines.push(line); line = ''; }
