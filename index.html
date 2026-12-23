@@ -1,8 +1,8 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="style.css?v=3">
-<div class="panel"><button id="open">ยกกล้องขึ้น</button><label><input type="checkbox" id="dim" style="width:auto"> ลดแสงแฟลช</label><small>รุ่น 0.5</small><div id="gm" style="display:contents"></div><small id="msg">เปิดฉากในห้องก่อนใช้กล้อง</small></div>
+<div class="panel"><button id="open">ยกกล้องขึ้น</button><label><input type="checkbox" id="dim" style="width:auto"> ลดแสงแฟลช</label><small>รุ่น 0.6</small><div id="gm" style="display:contents"></div><small id="msg">เปิดฉากในห้องก่อนใช้กล้อง</small></div>
 <script type="module">
 import OBR, { buildShape, buildImage } from './vendor/obr-sdk.js';
-import { initGM } from './gm.js?v=5';
+import { initGM } from './gm.js?v=6';
 const base = new URL('.', location.href).pathname;
 const dim = document.getElementById('dim');
 let saved = null; try { saved = localStorage.getItem('dcam-dim'); } catch {}

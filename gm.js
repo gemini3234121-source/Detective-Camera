@@ -1,4 +1,5 @@
 import { read, write, showFrame } from './frame.js?v=3';
+import { drawPolaroid } from './paper.js?v=6';
 
 export function initGM(OBR, buildShape, root, buildImage) {
   const qKey = 'dcam-queue:' + OBR.room.id, hKey = 'dcam-hide:' + OBR.room.id;
@@ -110,45 +111,27 @@ export function initGM(OBR, buildShape, root, buildImage) {
   };
   $('reset').onclick = reset;
 
-  let turn = 0;
+  let turn = 0, photo;
   // ล้างรูป: รูปเริ่มมืดซีดแล้วค่อย ๆ ชัดใน 3.5 วินาที
   async function develop() {
     await polaroid();
     if (!src) return;
     const done = canvas(out.width, out.height);
     done.getContext('2d').drawImage(out, 0, 0);
-    const c = out.getContext('2d'), pad = (out.width - src.width) / 2, w = src.width, h = src.height;
+    const c = out.getContext('2d'), { x, y, w, h } = photo;
     const run = ++turn, start = performance.now();
     const step = () => {
       if (run !== turn) return;
       const left = Math.max(0, 1 - (performance.now() - start) / 3500);
-      c.drawImage(done, 0, 0);
-      c.globalAlpha = left * .96; c.fillStyle = '#4a4336'; c.fillRect(pad, pad, w, h); c.globalAlpha = 1;
+      c.clearRect(0, 0, out.width, out.height); c.drawImage(done, 0, 0);
+      c.globalAlpha = left * .96; c.fillStyle = '#4a4336'; c.fillRect(x, y, w, h); c.globalAlpha = 1;
       if (left) requestAnimationFrame(step);
     };
     step();
   }
   async function polaroid() {
     turn++;
-    await document.fonts.load('40px Sriracha', 'กA');
-    if (!src || !active) return;
-    const u = Math.max(src.width, src.height) / 100, pad = 4*u;
-    out.width = src.width + 2*pad; out.height = src.height + pad + 24*u;
-    const c = out.getContext('2d');
-    c.fillStyle = '#f4ecd8'; c.fillRect(0, 0, out.width, out.height);
-    c.drawImage(src, pad, pad);
-    c.globalCompositeOperation = 'color'; c.globalAlpha = .35; c.fillStyle = '#8a6a45';
-    c.fillRect(pad, pad, src.width, src.height);
-    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-    c.fillStyle = '#3a2a18'; c.font = `${4.5*u}px Sriracha`;
-    const lines = [active.by];
-    let line = '';
-    for (const { segment } of new Intl.Segmenter('th', { granularity:'word' }).segment(active.note || '')) {
-      if (line && lines.length < 2 && c.measureText(line + segment).width > src.width) { lines.push(line); line = ''; }
-      line += segment;
-    }
-    if (line) lines.push(line);
-    lines.forEach((t, i) => c.fillText(t, pad, pad + src.height + (7 + i*6.5)*u, src.width));
+    if (src && active) photo = drawPolaroid(out, src, active.at);
   }
 
   const status = text => { $('status').textContent = text; };
@@ -160,7 +143,7 @@ export function initGM(OBR, buildShape, root, buildImage) {
     const p = active;
     await polaroid();
     const blob = await new Promise(done => out.toBlob(done, 'image/webp', .92));
-    const name = `ภาพถ่าย ${p.by} ${String(Date.now()).slice(-6)}`;
+    const name = `ภาพถ่าย ${String(Date.now()).slice(-6)}`;
     const upload = {
       file: new File([blob], name + (blob.type === 'image/webp' ? '.webp' : '.png'), { type: blob.type }), name,
       grid: { dpi: Math.max(out.width, out.height) / 3, offset: { x: out.width/2, y: out.height/2 } },
