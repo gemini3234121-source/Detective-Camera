@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8">
+<style>html,body{margin:0;background:transparent}#f{position:fixed;inset:0;background:#fff1c9;opacity:0}
+#f.go{animation:f 1.1s ease-out forwards}@keyframes f{0%{opacity:0}8%{opacity:var(--peak)}100%{opacity:0}}</style>
+<div id="f"></div>
+<script type="module">
+import OBR from './vendor/obr-sdk.js';
+const f = document.getElementById('f');
+let v = null; try { v = localStorage.getItem('dcam-dim'); } catch {}
+const dim = v === null ? matchMedia('(prefers-reduced-motion: reduce)').matches : v === '1';
+f.style.setProperty('--peak', dim ? 0.2 : 0.92);
+f.onanimationend = () => OBR.modal.close('dcam/flash');
+OBR.onReady(() => f.classList.add('go'));
+</script>

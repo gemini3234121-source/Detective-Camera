@@ -16,7 +16,10 @@ OBR.onReady(() => {
     buttons.forEach(x => x.setAttribute('aria-pressed', x === btn));
     send('dcam/shape', btn.dataset.s);
   });
-  $('shutter').onclick = () => send('dcam/shoot', true);
+  $('shutter').onclick = () => {
+    send('dcam/shoot', $('note').value.trim());
+    $('shutter').disabled = true; setTimeout(() => $('shutter').disabled = false, 2000);
+  };
   OBR.broadcast.onMessage('dcam/result', e => $('msg').textContent = e.data);
   $('close').onclick = async () => { await OBR.modal.close('dcam/view'); await OBR.popover.close('dcam/controls'); };
 });

@@ -1,8 +1,12 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="style.css">
-<div class="panel"><button id="open">ยกกล้องขึ้น</button><small id="msg">เปิดฉากในห้องก่อนใช้กล้อง</small></div>
+<div class="panel"><button id="open">ยกกล้องขึ้น</button><label><input type="checkbox" id="dim" style="width:auto"> ลดแสงแฟลช</label><small>รุ่น 0.2</small><small id="msg">เปิดฉากในห้องก่อนใช้กล้อง</small></div>
 <script type="module">
 import OBR from './vendor/obr-sdk.js';
 const base = new URL('.', location.href).pathname;
+const dim = document.getElementById('dim');
+let saved = null; try { saved = localStorage.getItem('dcam-dim'); } catch {}
+dim.checked = saved === null ? matchMedia('(prefers-reduced-motion: reduce)').matches : saved === '1';
+dim.onchange = () => { try { localStorage.setItem('dcam-dim', dim.checked ? '1' : '0'); } catch {} };
 OBR.onReady(() => {
   document.getElementById('open').onclick = async () => {
     if (!await OBR.scene.isReady()) { document.getElementById('msg').textContent = 'ยังไม่มีฉาก ให้ GM เปิดฉากก่อน'; return; }
