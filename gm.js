@@ -1,13 +1,13 @@
 import { read, write, showFrame } from './frame.js?v=3';
 
-export function initGM(OBR, buildShape, root) {
+export function initGM(OBR, buildShape, root, buildImage) {
   const qKey = 'dcam-queue:' + OBR.room.id, hKey = 'dcam-hide:' + OBR.room.id;
   document.body.classList.add('gm');
   OBR.action.setWidth(420); OBR.action.setHeight(640);
-  root.innerHTML = `<button id="hide"></button><div id="queue"></div><div id="paste" tabindex="0"></div>
+  root.innerHTML = `<button id="hide"></button><label><input type="checkbox" id="stealth" style="width:auto" checked> ซ่อน prop ไว้ก่อน</label><small id="status" role="status"></small><div id="queue"></div><div id="paste" tabindex="0"></div>
     <div id="editor" hidden><div class="row"><button id="paint" aria-pressed="true">ระบายดำ</button>
     <button id="crop" aria-pressed="false">ครอป</button><button id="reset">เริ่มใหม่</button></div>
-    <canvas id="edit"></canvas><canvas id="out"></canvas></div>`;
+    <canvas id="edit"></canvas><canvas id="out"></canvas><button id="save">บันทึกเป็น prop</button></div>`;
   const $ = id => document.getElementById(id);
   const edit = $('edit'), out = $('out');
   let active = null, original = null, src = null, mode = 'paint', drag = null;
@@ -25,6 +25,7 @@ export function initGM(OBR, buildShape, root) {
       const card = el('div', '', p.id === active.id ? 'card on' : 'card');
       card.style.borderColor = p.color;
       card.append(el('div', `${p.by}: ${p.note || 'ขอถ่ายภาพ'}`), button('ดูมุมนี้', () => look(p)), button('ปิดคำขอ', () => close(p)));
+      if (p.saved) card.append(button('วางลงฉาก', () => place(p)));
       return card;
     }));
     if (!q.length) $('queue').textContent = 'ยังไม่มีคำขอถ่าย';
@@ -130,6 +131,43 @@ export function initGM(OBR, buildShape, root) {
     }
     if (line) lines.push(line);
     lines.forEach((t, i) => c.fillText(t, pad, pad + src.height + (7 + i*6.5)*u, src.width));
+  }
+
+  const status = text => { $('status').textContent = text; };
+  const textStyle = { padding:8, fontFamily:'Roboto', fontSize:24, fontWeight:400, textAlign:'CENTER',
+    textAlignVertical:'BOTTOM', fillColor:'white', fillOpacity:1, strokeColor:'white', strokeOpacity:1, strokeWidth:0, lineHeight:1.5 };
+
+  $('save').onclick = async () => {
+    if (!src || !active) return;
+    const p = active;
+    await polaroid();
+    const blob = await new Promise(done => out.toBlob(done, 'image/webp', .92));
+    const name = `ภาพถ่าย ${p.by} ${String(Date.now()).slice(-6)}`;
+    const upload = {
+      file: new File([blob], name + (blob.type === 'image/webp' ? '.webp' : '.png'), { type: blob.type }), name,
+      grid: { dpi: Math.max(out.width, out.height) / 3, offset: { x: out.width/2, y: out.height/2 } },
+      rotation: 0, scale: { x:1, y:1 }, locked: false, visible: true, textItemType: 'LABEL',
+      text: { type:'PLAIN', plainText:'', richText:[{ type:'paragraph', children:[{ text:'' }] }], width:'AUTO', height:'AUTO', style: textStyle } };
+    write(qKey, read(qKey, []).map(x => x.id === p.id ? { ...x, saved: name } : x)); render();
+    status('เลือกโฟลเดอร์ในหน้าที่เปิดขึ้น รออัปโหลดเสร็จ แล้วกด "วางลงฉาก" ที่คำขอ');
+    try { await OBR.assets.uploadImages([upload], 'PROP'); }
+    catch (err) { status('ถ้าหน้าอัปโหลดไม่ขึ้นหรือรูปไม่เข้า ให้กดบันทึกอีกครั้ง (' + (err?.message || JSON.stringify(err)) + ')'); }
+  };
+
+  async function place(p) {
+    if (!await OBR.scene.isReady()) return status('ยังไม่มีฉาก');
+    try {
+      const [picked] = await OBR.assets.downloadImages(false, p.saved, 'PROP');
+      if (!picked) return status('ยังไม่ได้เลือกรูป');
+      const { width, height } = picked.image;
+      const item = buildImage(picked.image, { offset: { x: width/2, y: height/2 }, dpi: Math.max(width, height) / 3 })
+        .position({ x: (p.a.x + p.z.x) / 2, y: (p.a.y + p.z.y) / 2 }).layer('PROP')
+        .visible(!$('stealth').checked).name(p.saved)
+        .metadata({ 'detective-camera/photo': { v:1, by:p.by, byId:p.byId, at:p.at, note:p.note, shape:p.shape } })
+        .build();
+      await OBR.scene.items.addItems([item]);
+      status('วางลงฉากแล้ว');
+    } catch (err) { status('วางไม่สำเร็จ: ' + (err?.message || JSON.stringify(err))); }
   }
 
   addEventListener('storage', render);
